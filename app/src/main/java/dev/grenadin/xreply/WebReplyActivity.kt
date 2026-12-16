@@ -104,7 +104,8 @@ class WebReplyActivity : Activity() {
             reveal(R.string.status_manual)
         } else {
             setStatus(R.string.status_sending)
-            handler.postDelayed(::poll, POLL_MS)
+            if (flow.needsFillNow()) onResult("waiting:empty")
+            handler.post(::poll)
         }
     }
 
@@ -113,6 +114,12 @@ class WebReplyActivity : Activity() {
         val script = if (flow.phase == ReplyFlow.Phase.CLICKED) Scripts.get(this, "reply_done") else Scripts.get(this, "reply_check").replace("EXPECTED", JSONObject.quote(expected)).replace("MEDIA_COUNT", media.size.toString())
         webView.evaluateJavascript(script) { raw -> onResult(raw?.trim('"').orEmpty()) }
         handler.postDelayed(::poll, POLL_MS)
+    }
+
+    private fun checkNow() {
+        if (isFinishing || flow.phase != ReplyFlow.Phase.LOADING) return
+        val script = Scripts.get(this, "reply_check").replace("EXPECTED", JSONObject.quote(expected)).replace("MEDIA_COUNT", media.size.toString())
+        webView.evaluateJavascript(script) { raw -> onResult(raw?.trim('"').orEmpty()) }
     }
 
     private fun onResult(result: String) {
@@ -128,6 +135,7 @@ class WebReplyActivity : Activity() {
                 webView.requestFocus()
                 webView.evaluateJavascript(Scripts.get(this, "reply_fill").replace("TEXT", JSONObject.quote(expected))) { raw ->
                     log("t=${System.currentTimeMillis() - startedAt} fill ${raw?.trim('"')}")
+                    if (raw?.trim('"') == "filled") checkNow()
                 }
             }
             ReplyFlow.Action.Attach -> {
@@ -137,9 +145,9 @@ class WebReplyActivity : Activity() {
                     log("attach ${raw?.trim('"')}")
                 }
             }
-            ReplyFlow.Action.Click -> webView.evaluateJavascript(Scripts.get(this, "reply_click")) { raw ->
-                if (raw?.trim('"') == "clicked") {
-                    log("t=${System.currentTimeMillis() - startedAt} clicked blocked=${replyPage.blocked.get()}")
+            ReplyFlow.Action.Click -> webView.evaluateJavascript(Scripts.get(this, "reply_hook") + Scripts.get(this, "reply_click")) { raw ->
+                if (raw?.trim('"')?.startsWith("clicked") == true) {
+                    log("t=${System.currentTimeMillis() - startedAt} ${raw?.trim('"')} blocked=${replyPage.blocked.get()}")
                     flow.onClicked(System.currentTimeMillis())
                 }
             }

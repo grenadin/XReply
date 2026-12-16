@@ -151,4 +151,17 @@ class ReplyFlowTest {
         assertEquals(Phase.MANUAL, f.phase)
         assertTrue(f.onResult("ready", 5000, true).isEmpty())
     }
+
+    @Test
+    fun textareaComposerClicksAtOnce() {
+        val f = ReplyFlow(0, true, 0, needsFill = true)
+        assertEquals(listOf(Action.Fill), f.onResult("waiting:empty", 300, false))
+        assertEquals(listOf(Action.Click), f.onResult("ready:now", 350, false))
+    }
+
+    @Test
+    fun textareaComposerFromShareRevealsInsteadOfClicking() {
+        val f = ReplyFlow(0, false, 0)
+        assertEquals(listOf(Action.Reveal(Reason.NONE)), f.onResult("ready:now", 2000, false))
+    }
 }

@@ -40,6 +40,8 @@ class ReplyFlow(
     private var filledAt = 0L
     private var fills = 0
 
+    fun needsFillNow() = needsFill && phase == Phase.LOADING && fills == 0
+
     fun manual() {
         phase = Phase.MANUAL
     }
@@ -100,10 +102,11 @@ class ReplyFlow(
                     actions += Action.Reveal(Reason.MEDIA_FAILED)
                 }
             }
-            result == "ready" && !fromApp -> {
+            result.startsWith("ready") && !fromApp -> {
                 phase = Phase.MANUAL
                 actions += Action.Reveal(Reason.NONE)
             }
+            result == "ready:now" -> actions += Action.Click
             result == "ready" -> {
                 if (readySince == 0L) readySince = now
                 if (now - readySince >= CLICK_DELAY_MS) actions += Action.Click

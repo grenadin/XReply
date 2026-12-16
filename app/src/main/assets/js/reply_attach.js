@@ -1,6 +1,7 @@
 (function() {
     var inputs = Array.prototype.slice.call(document.querySelectorAll('input[data-testid="fileInput"]'));
     var input = inputs.filter(function(i) { return i.closest('[role="dialog"]'); })[0] || inputs[0];
+    if (!input) input = document.querySelector('[role="dialog"] input[type="file"]') || document.querySelector('input[type="file"]');
     if (!input || !window.XReplyMedia) return 'noinput';
     var dt = new DataTransfer();
     for (var i = 0; i < XReplyMedia.count(); i++) {
